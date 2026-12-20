@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Caesar Cipher · Interactive Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("ccTheme")||"night"}catch(e){document.documentElement.dataset.theme="night"}</script>
+<style>
+  :root{
+    --bg:#e9ebee;
+    --paper:#fbfbf9;
+    --ink:#1d1520;
+    --text:#1d1520;
+    --muted:#5a5160;
+    --muted2:#766d7c;
+    --line:rgba(29,21,32,.15);
+    --purple:#5a1e4d;
+    --purple-deep:#34102d;
+    --purple-soft:rgba(90,30,77,.08);
+    --gold:#a06c14;
+    --gold-bright:#e2b34e;
+    --laurel:#40602f;
+    --red:#a8213a;
+    /* legacy names used by the original rules */
+    --blue:var(--purple);--amber:var(--gold);--coral:var(--purple);--mint:var(--laurel);
+    --grad:linear-gradient(92deg,var(--purple),#8a2f6e);
+    --ease:cubic-bezier(.22,1,.36,1);
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Source Sans 3",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 105% -10%, rgba(90,30,77,.10), transparent 62%),
+      radial-gradient(800px 500px at -10% 30%, rgba(160,108,20,.09), transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    font-size:17px;
+    line-height:1.6;
+    min-height:100vh;
+    overflow-x:hidden;
+    padding-left:env(safe-area-inset-left);
+    padding-right:env(safe-area-inset-right);
+  }
+  .aurora,.grid-overlay{display:none}
+
+  /* ---------- Navbar ---------- */
+  .navbar{
+    position:sticky;top:0;z-index:50;
+    background:var(--nav-bg);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+    padding-top:env(safe-area-inset-top);
+  }
+  .navbar.scrolled{box-shadow:0 8px 24px rgba(29,21,32,.10)}
+  .nav-inner{
+    max-width:1120px;margin:0 auto;padding:10px 18px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text)}
+  .brand-badge{
+    width:38px;height:38px;border-radius:6px;
+    background:var(--tablet);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Marcellus",serif;font-weight:400;font-size:1rem;letter-spacing:.04em;
+    box-shadow:inset 0 0 0 2px rgba(226,179,78,.55);
+  }
+  .brand-name{font-family:"Marcellus",serif;font-size:1.15rem}
+  .nav-links{display:flex;gap:4px;flex-wrap:wrap}
+  .nav-links a{
+    padding:8px 14px;border-radius:6px;text-decoration:none;
+    font-size:.92rem;font-weight:600;color:var(--muted);
+    border:1px solid transparent;min-height:40px;display:inline-flex;align-items:center;
+    transition:background .2s,color .2s;
+  }
+  .nav-links a:hover{background:var(--purple-soft);color:var(--purple)}
+  .nav-links a.active{color:var(--on-accent);background:var(--purple)}
+  .scroll-progress{height:3px;width:0%;background:var(--gold);transition:width .1s linear}
+
+  /* ---------- Layout ---------- */
+  .wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+  section{scroll-margin-top:90px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:60px max(18px,calc((100% - 1084px)/2)) 36px;
+    text-align:left;position:relative;
+  }
+  .hero-badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 14px;border-radius:6px;
+    background:var(--paper);border:1px solid var(--line);
+    font-size:.88rem;font-weight:600;color:var(--purple);
+  }
+  .hero-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+  .hero h1{
+    font-family:"Marcellus",serif;font-weight:400;
+    font-size:clamp(46px,9vw,96px);
+    letter-spacing:-.01em;line-height:1.02;
+    margin:20px 0 16px;max-width:900px;color:var(--purple-deep);
+  }
+  .hero h1 .grad{color:var(--gold);background:none;-webkit-text-fill-color:currentColor}
+  .hero-lead{color:var(--muted);font-size:1.15rem;max-width:620px;margin:0 0 22px}
+  .course-line{
+    display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 26px;
+    padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    max-width:620px;
+  }
+  .course-line div{display:flex;flex-direction:column;line-height:1.3}
+  .course-line span{font-size:.82rem;color:var(--muted2);font-weight:600}
+  .course-line b{font-family:"Marcellus",serif;font-weight:400;font-size:1.2rem;color:var(--purple-deep)}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:34px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 22px;border-radius:6px;font-weight:700;font-size:.95rem;
+    cursor:pointer;border:1px solid transparent;font-family:inherit;
+    transition:transform .15s var(--ease),background .2s,border-color .2s;
+    min-height:44px;text-decoration:none;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .btn-primary{background:var(--purple);color:var(--on-accent)}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-ghost{background:var(--paper);color:var(--purple);border-color:rgba(90,30,77,.35)}
+  .btn-ghost:hover{background:var(--purple-soft);border-color:var(--purple)}
+  .btn-gradient{background:var(--purple);color:var(--on-accent)}
+  .btn-gradient:hover{filter:brightness(1.12)}
+  .btn-sm{padding:9px 16px;font-size:.88rem;min-height:40px}
+  .btn::after{display:none}
+
+  /* ---------- Stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:620px;margin:0 0 30px}
+  @media(max-width:560px){.stats{grid-template-columns:1fr}}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 16px;border-top:3px solid var(--gold)}
+  .stat .val{font-family:"Marcellus",serif;font-size:1.7rem;line-height:1.1;color:var(--purple-deep)}
+  .stat .lbl{font-size:.88rem;color:var(--muted2);margin-top:4px;font-weight:600}
+
+  /* ---------- Demo tablet ---------- */
+  .demo-panel{
+    max-width:620px;margin:0;
+    background:var(--tablet);color:#f6efe3;
+    border-radius:8px;padding:22px 24px;
+    box-shadow:0 0 0 1px rgba(226,179,78,.6) inset,0 18px 40px rgba(52,16,45,.28);
+    text-align:left;
+  }
+  .demo-row{display:flex;align-items:center;gap:14px;font-family:"IBM Plex Mono",monospace;flex-wrap:wrap}
+  .demo-row .lbl{font-size:.85rem;color:#cdb9c8;font-weight:500;min-width:96px}
+  .demo-row .txt{font-size:1.6rem;font-weight:600;letter-spacing:.14em;color:var(--gold-bright)}
+  .demo-arrow{color:#cdb9c8;font-family:"IBM Plex Mono",monospace;font-size:.95rem;margin:8px 0}
+
+  /* ---------- Marquee ---------- */
+  .marquee{
+    overflow:hidden;padding:12px 0;margin:30px 0 6px;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);
+  }
+  .marquee-track{
+    display:flex;gap:44px;white-space:nowrap;
+    animation:marquee 34s linear infinite;
+    font-family:"IBM Plex Mono",monospace;font-size:.88rem;color:var(--muted);font-weight:500;
+  }
+  .marquee:hover .marquee-track{animation-play-state:paused}
+  @keyframes marquee{to{transform:translateX(-50%)}}
+  .marquee-track span b{color:var(--purple)}
+
+  /* ---------- Sections ---------- */
+  .section{padding:46px 0}
+  .kicker{font-size:.95rem;font-weight:700;color:var(--gold);margin-bottom:6px}
+  .section h2{
+    font-family:"Marcellus",serif;font-weight:400;
+    font-size:clamp(1.9rem,4vw,2.8rem);margin:0 0 14px;line-height:1.1;color:var(--purple-deep);
+  }
+  .section-lead{color:var(--muted);max-width:760px;margin:0 0 24px}
+
+  /* ---------- Cards ---------- */
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);border-radius:8px;
+    padding:24px;margin-bottom:22px;
+    box-shadow:0 1px 0 rgba(29,21,32,.04),0 14px 34px rgba(29,21,32,.07);
+    position:relative;
+  }
+  .card h2{
+    font-family:"Marcellus",serif;font-weight:400;font-size:1.4rem;
+    margin:0 0 16px;display:flex;align-items:center;gap:10px;color:var(--purple-deep);
+  }
+  .card h2 .dot{width:9px;height:9px;background:var(--gold);transform:rotate(45deg);flex-shrink:0}
+  .card h3{font-family:"Marcellus",serif;font-weight:400;font-size:1.2rem;margin:18px 0 8px;color:var(--purple)}
+
+  /* ---------- Form ---------- */
+  label{display:block;font-size:.9rem;font-weight:700;color:var(--muted);margin-bottom:6px}
+  input[type=text],input[type=number],textarea,select{
+    width:100%;background:var(--surface-2);border:1px solid var(--field-line);color:var(--text);
+    border-radius:6px;padding:11px 13px;font-size:1rem;
+    font-family:"IBM Plex Mono",monospace;font-weight:500;min-height:44px;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(90,30,77,.18)}
+  textarea{min-height:96px;resize:vertical}
+  input::placeholder,textarea::placeholder{color:var(--muted2)}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:190px}
+  .muted{color:var(--muted)}
+  .small{font-size:.92rem;color:var(--muted)}
+
+  /* ---------- Output ---------- */
+  .out{
+    background:var(--purple-soft);border:1px solid rgba(90,30,77,.28);border-left:4px solid var(--purple);
+    border-radius:6px;padding:12px 16px;
+    font-family:"IBM Plex Mono",monospace;font-weight:600;word-break:break-all;color:var(--purple-deep);font-size:1rem;
+  }
+  .out.flash{animation:flash .5s}
+  @keyframes flash{0%{background:rgba(226,179,78,.4)}100%{background:var(--purple-soft)}}
+
+  /* ---------- Pills ---------- */
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;
+    font-size:.85rem;font-weight:700;background:var(--surface-2);color:var(--text);border:1px solid var(--line);
+  }
+  .pill.danger{background:rgba(168,33,58,.09);color:var(--red);border-color:rgba(168,33,58,.4)}
+  .pill.ok{background:rgba(64,96,47,.1);color:var(--laurel);border-color:rgba(64,96,47,.4)}
+  .pill.warn{background:rgba(160,108,20,.1);color:var(--gold);border-color:rgba(160,108,20,.4)}
+
+  /* ---------- Wheel ---------- */
+  .wheel-wrap{display:flex;justify-content:center;align-items:center;padding:6px 0}
+  .wheel{position:relative;width:220px;height:220px;flex-shrink:0}
+  .wheel svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .wheel .ring{fill:none;stroke:var(--ring);stroke-width:2}
+  .wheel .ring.inner{stroke:var(--gold);stroke-dasharray:3 5;opacity:.9}
+  .wheel .needle{
+    position:absolute;top:50%;left:50%;width:2px;height:80px;
+    background:linear-gradient(var(--purple),transparent);
+    transform-origin:bottom center;transform:translate(-50%,-100%) rotate(0deg);
+    transition:transform .5s var(--ease);
+  }
+  .wheel .center{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:42px;height:42px;border-radius:50%;
+    background:var(--tablet);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Marcellus",serif;font-size:1.15rem;box-shadow:inset 0 0 0 2px rgba(226,179,78,.6);
+  }
+  .wheel .letter{
+    position:absolute;top:50%;left:50%;
+    font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;
+    color:var(--muted2);transition:color .3s;
+  }
+  .wheel .letter.active{color:var(--purple);font-weight:700;font-size:.9rem}
+
+  /* ---------- Meter ---------- */
+  .meter{height:10px;background:var(--track);border-radius:999px;overflow:hidden;margin-top:10px}
+  .meter > i{display:block;height:100%;width:12%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:999px;transition:width .6s var(--ease)}
+
+  /* ---------- Attacks ---------- */
+  .attack-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:860px){.attack-grid{grid-template-columns:1fr}}
+  .attack{border:1px solid var(--line);border-radius:8px;padding:18px;background:var(--surface-2);position:relative}
+  .attack h3{margin-top:0;display:flex;align-items:center;gap:9px;color:var(--purple-deep)}
+  .attack h3 .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:28px;height:28px;border-radius:6px;flex-shrink:0;
+    background:var(--tablet);color:var(--gold-bright);
+    font-family:"Marcellus",serif;font-size:1rem;
+  }
+  .brute-list{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:10px;background:var(--bg)}
+  .brute-list div{padding:8px 14px;border-bottom:1px solid var(--line);font-family:"IBM Plex Mono",monospace;font-size:.9rem;font-weight:500}
+  .brute-list div:hover{background:rgba(90,30,77,.06)}
+  .brute-list div:last-child{border-bottom:none}
+  .brute-list .hit{background:rgba(64,96,47,.14);color:var(--laurel);font-weight:700;border-left:4px solid var(--laurel)}
+
+  .freq-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:.88rem}
+  .freq-row .lbl{width:22px;font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--purple);margin:0}
+  .freq-row .bar{flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin:0}
+  .freq-row .bar > i{display:block;height:100%;background:var(--purple);border-radius:4px;transition:width .5s var(--ease)}
+  .freq-row .cnt{width:84px;text-align:right;color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:.8rem;margin:0}
+
+  /* ---------- Tables ---------- */
+  .table-scroll,.card:has(> table){overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.95rem;margin-top:6px;background:var(--surface-2)}
+  th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left}
+  th{color:var(--purple-deep);font-weight:700;font-size:.9rem;background:var(--purple-soft)}
+  td:first-child{font-weight:600}
+  tr:hover td{background:rgba(160,108,20,.06)}
+  tr:last-child td{border-bottom:none}
+
+  code{background:rgba(160,108,20,.12);padding:2px 7px;border-radius:4px;font-family:"IBM Plex Mono",monospace;font-size:.88em;color:var(--purple-deep)}
+
+  /* ---------- Notes ---------- */
+  .note{border-left:4px solid var(--gold);background:rgba(160,108,20,.09);padding:12px 16px;border-radius:0 6px 6px 0;font-size:.96rem;margin:12px 0}
+  .danger-note{border-left-color:var(--red);background:rgba(168,33,58,.07)}
+  .ok-note{border-left-color:var(--laurel);background:rgba(64,96,47,.09)}
+  .note strong{color:var(--text)}
+  ol li,ul li{margin-bottom:7px}
+  ol,ul{padding-left:22px}
+
+  /* ---------- Guide tabs ---------- */
+  .guide-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .guide-tabs button{
+    padding:8px 16px;font-size:.88rem;border-radius:6px;background:var(--surface-2);
+    border:1px solid var(--field-line);color:var(--muted);font-weight:700;cursor:pointer;
+    transition:background .2s,color .2s;font-family:inherit;min-height:40px;
+  }
+  .guide-tabs button.active{background:var(--purple);color:var(--on-accent);border-color:var(--purple)}
+  .guide-tabs button:hover:not(.active){border-color:var(--purple);color:var(--purple)}
+
+  /* ---------- Team ---------- */
+  .course-card{display:flex;flex-wrap:wrap;gap:14px 40px;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+  .course-card div{display:flex;flex-direction:column;line-height:1.3}
+  .course-card span{font-size:.9rem;color:var(--muted2);font-weight:600}
+  .course-card b{font-family:"Marcellus",serif;font-weight:400;font-size:1.5rem;color:var(--purple-deep)}
+  .team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .member{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+  .member .av{
+    width:46px;height:46px;border-radius:50%;flex-shrink:0;
+    background:var(--tablet);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Marcellus",serif;font-size:1.05rem;box-shadow:inset 0 0 0 2px rgba(226,179,78,.55);
+  }
+  .member b{display:block;font-size:1.05rem;line-height:1.25;color:var(--text)}
+  .member small{color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:.85rem}
+
+  .hero-team{max-width:620px;margin:0 0 26px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .hero-team .member{background:var(--paper)}
+  /* ---------- Reveal ---------- */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  .reveal.in{opacity:1;transform:translateY(0)}
+
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:rgba(90,30,77,.35);border-radius:5px}
+
+  /* ---------- Footer ---------- */
+  footer{text-align:center;color:var(--muted);font-size:.95rem;margin-top:48px;padding:28px 18px calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--paper)}
+  footer b{color:var(--purple-deep)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+    .reveal{opacity:1;transform:none}
+  }
+
+  :root{
+    --surface-2:#fff;--field-line:rgba(29,21,32,.28);--ring:rgba(29,21,32,.25);--track:rgba(29,21,32,.1);
+    --nav-bg:rgba(251,251,249,.92);--on-accent:#fff;--tablet:#34102d;
+  }
+  :root[data-theme="night"]{
+    --bg:#0b0f1f;--paper:rgba(24,31,62,.72);--surface-2:rgba(255,255,255,.06);
+    --ink:#eef0fb;--text:#eef0fb;--muted:#b0b8d4;--muted2:#8e97b8;
+    --line:rgba(255,255,255,.13);--field-line:rgba(255,255,255,.22);--ring:rgba(255,255,255,.22);--track:rgba(255,255,255,.12);
+    --purple:#9fb0ff;--purple-deep:#f1f0ff;--purple-soft:rgba(159,176,255,.13);
+    --gold:#f0c35f;--gold-bright:#f6d27a;--laurel:#5fd3a3;--red:#ff7a8d;
+    --nav-bg:rgba(11,15,31,.82);--on-accent:#0b0f1f;
+    --tablet:linear-gradient(135deg,#1b2350,#2b1f5c);
+    color-scheme:dark;
+  }
+  :root[data-theme="night"] body{
+    background:
+      radial-gradient(900px 560px at 100% -8%, rgba(120,110,255,.28), transparent 62%),
+      radial-gradient(760px 520px at -8% 38%, rgba(60,200,180,.14), transparent 60%),
+      radial-gradient(700px 500px at 80% 100%, rgba(240,195,95,.10), transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  :root[data-theme="night"] .card,:root[data-theme="night"] .stat,:root[data-theme="night"] .hero-badge,:root[data-theme="night"] .marquee,:root[data-theme="night"] footer{
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  :root[data-theme="night"] .card{box-shadow:0 18px 50px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07)}
+  :root[data-theme="night"] .hero h1{text-shadow:0 0 40px rgba(159,176,255,.28)}
+  :root[data-theme="night"] input,:root[data-theme="night"] textarea,:root[data-theme="night"] select{color-scheme:dark}
+  :root[data-theme="night"] .out.flash{animation:flashN .5s}
+  @keyframes flashN{0%{background:rgba(240,195,95,.3)}100%{background:var(--purple-soft)}}
+  :root[data-theme="night"] .brute-list{background:rgba(0,0,0,.28)}
+  :root[data-theme="night"] ::-webkit-scrollbar-thumb{background:rgba(159,176,255,.4)}
+  .theme-btn{
+    display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:999px;
+    background:var(--surface-2);border:1px solid var(--field-line);color:var(--text);
+    font-family:inherit;font-weight:700;font-size:.9rem;cursor:pointer;
+  }
+  .theme-btn:hover{border-color:var(--purple);color:var(--purple)}
+</style>
+</head>
+<body>
+
+
+<!-- ============ NAVBAR ============ -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-badge">CC</span>
+      <span class="brand-name">Caesar Cipher</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#lab" class="active">Shift Lab</a>
+      <a href="#walkthrough">Walkthrough</a>
+      <a href="#security">Security</a>
+      <a href="#guide">Guide</a>
+      <a href="#attacks-lab">Attacks Lab</a>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch theme"></button>
+  </div>
+  <div class="scroll-progress" id="scrollProgress"></div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="top">
+  <div class="hero-badge"><span class="dot"></span>Information Security · Ms. Aneeza</div>
+  <h1>Caesar <span class="grad">Cipher</span></h1>
+  <p class="hero-lead">Shift each letter by a fixed number of places in the alphabet.</p>
+  <div class="course-line">
+    <div><span>Subject</span><b>Information Security</b></div>
+    <div><span>Instructor</span><b>Ms. Aneeza</b></div>
+  </div>
+  <div class="team-grid hero-team">
+    <div class="member"><span class="av">FN</span><div><b>Fatima Nasir</b><small>Roll no. 086</small></div></div>
+    <div class="member"><span class="av">MK</span><div><b>Mustaqeem Khan</b><small>Roll no. 155</small></div></div>
+    <div class="member"><span class="av">H</span><div><b>Hassan</b><small>Roll no. 133</small></div></div>
+    <div class="member"><span class="av">H</span><div><b>Hafsaa</b><small>Roll no. 142</small></div></div>
+    </div>
+  <div class="hero-cta">
+    <a href="#lab" class="btn btn-primary">Try the Lab</a>
+    <a href="#attacks-lab" class="btn btn-ghost">Explore Attacks</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="val">26</div><div class="lbl">Possible keys</div></div>
+    <div class="stat"><div class="val">Shift 3</div><div class="lbl">Caesar's key</div></div>
+    <div class="stat"><div class="val">91%</div><div class="lbl">Letters · 10 of 11</div></div>
+  </div>
+
+  <div class="demo-panel">
+    <div class="demo-row">
+      <span class="lbl">Plaintext</span>
+      <span class="txt">CAT</span>
+    </div>
+    <div class="demo-arrow">↓ shift by 3</div>
+    <div class="demo-row">
+      <span class="lbl">Ciphertext</span>
+      <span class="txt">FDW</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ MARQUEE ============ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span><b>C = (P + k) mod 26</b></span>
+    <span><b>P = (C − k) mod 26</b></span>
+    <span>CAT → FDW</span>
+    <span><b>Keyspace = 26</b></span>
+    <span>Julius Caesar · shift 3</span>
+    <span><b>C = (P + k) mod 26</b></span>
+    <span><b>P = (C − k) mod 26</b></span>
+    <span>CAT → FDW</span>
+    <span><b>Keyspace = 26</b></span>
+    <span>Julius Caesar · shift 3</span>
+  </div>
+</div>
+
+<!-- ============ SHIFT KEY LAB ============ -->
+<div class="wrap">
+
+  <section id="lab" class="section reveal">
+    <div class="kicker">01 · Shift Lab</div>
+    <h2>Shift key</h2>
+    <div class="card">
+      <h2><span class="dot"></span>Shift key</h2>
+      <div class="row">
+        <div>
+          <label for="key">Shift (0–25)</label>
+          <input type="number" id="key" min="0" max="25" value="3">
+        </div>
+        <div>
+          <label for="plain">Plaintext</label>
+          <input type="text" id="plain" value="CAT" placeholder="Type plaintext...">
+        </div>
+        <div>
+          <label for="cipher">Ciphertext</label>
+          <input type="text" id="cipher" value="FDW" placeholder="Type ciphertext...">
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button id="encBtn" class="btn btn-gradient btn-sm">🔒 Encrypt →</button>
+        <button id="decBtn" class="btn btn-ghost btn-sm">🔓 ← Decrypt</button>
+        <button id="clearBtn" class="btn btn-ghost btn-sm">✕ Clear</button>
+      </div>
+      <div style="margin-top:16px" class="out" id="result">H → (7 + 3) mod 26 = 10 → K</div>
+    </div>
+  </section>
+
+  <!-- ============ LETTER WALKTHROUGH + WHEEL ============ -->
+  <section id="walkthrough" class="section reveal">
+    <div class="kicker">02 · Walkthrough</div>
+    <h2>Letter walkthrough</h2>
+    <div class="card">
+      <h2><span class="dot"></span>Letter walkthrough</h2>
+      <p class="muted">Select a pair to follow it on the wheel.</p>
+      <div style="display:grid;grid-template-columns:1fr 240px;gap:24px;align-items:center">
+        <div>
+          <label for="walkLetter">Letter</label>
+          <select id="walkLetter">
+            <option>H</option><option>C</option><option>A</option><option>T</option>
+            <option>Z</option><option>M</option><option>Q</option>
+          </select>
+          <label style="margin-top:16px">Formula</label>
+          <div class="out" id="walkOut">H → (7 + 3) mod 26 = 10 → K</div>
+        </div>
+        <div class="wheel-wrap">
+          <div class="wheel" id="wheel">
+            <svg viewBox="0 0 220 220">
+              <circle class="ring" cx="110" cy="110" r="102"/>
+              <circle class="ring inner" cx="110" cy="110" r="74"/>
+            </svg>
+            <div class="needle" id="needle"></div>
+            <div class="center" id="wheelCenter">K</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECURITY ANALYSIS ============ -->
+  <section id="security" class="section reveal">
+    <div class="kicker">03 · Security</div>
+    <h2>Security analysis</h2>
+    <div class="card">
+      <h2><span class="dot"></span>Security analysis</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <span class="pill danger">⚠ Weak</span>
+        <span class="pill">91% Letters</span>
+        <span class="pill">Shift 3 · 10 of 11 letters</span>
+      </div>
+      <div class="meter"><i></i></div>
+      <p class="muted" style="margin-top:12px">
+        All 26 shifts are weak. One leaves the message unchanged.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ CIPHER GUIDE ============ -->
+  <section id="guide" class="section reveal">
+    <div class="kicker">04 · Guide</div>
+    <h2>Cipher guide</h2>
+    <div class="card">
+      <h2><span class="dot"></span>Cipher guide</h2>
+      <div class="guide-tabs" id="guideTabs">
+        <button class="active" data-step="0">01 / 08</button>
+        <button data-step="1">02 / 08</button>
+        <button data-step="2">03 / 08</button>
+        <button data-step="3">04 / 08</button>
+      </div>
+      <div id="guideContent">
+        <h3>A fixed shift for every letter</h3>
+        <p>
+          The Caesar cipher is a monoalphabetic substitution cipher. Each letter has one
+          replacement throughout the message. The sender and receiver agree on a single
+          number called the key.
+        </p>
+        <p>
+          Julius Caesar is associated with a shift of three. With that key, CAT becomes FDW.
+          The receiver moves each letter three places back to read CAT.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ATTACKS LAB ============ -->
+  <section id="attacks-lab" class="section reveal">
+    <div class="kicker">05 · Offense</div>
+    <h2>⚔️ Attacks Lab</h2>
+    <div class="card" id="attacks-lab-card">
+      <h2><span class="dot"></span>⚔️ Attacks Lab</h2>
+      <p class="muted">
+        The Caesar cipher has a keyspace of only <strong>26</strong> keys. Below are the four
+        classic attacks, each with a live demo, worked examples, and the countermeasures that
+        actually protect against them.
+      </p>
+
+      <div class="attack-grid">
+
+        <!-- 1. BRUTE FORCE -->
+        <div class="attack">
+          <h3><span class="num">1</span>Brute-force attack</h3>
+          <p class="small">
+            Exhaustively try all 26 possible shifts until readable text appears. The entire
+            keyspace is exhausted in microseconds — even by hand, 26 candidates is trivial.
+          </p>
+          <label for="bfCipher">Ciphertext to attack</label>
+          <input type="text" id="bfCipher" value="FDW" placeholder="Enter ciphertext...">
+          <div style="margin-top:12px">
+            <button id="bfBtn" class="btn btn-gradient btn-sm">▶ Run brute force (26 shifts)</button>
+          </div>
+          <div class="brute-list" id="bfOut"></div>
+          <p class="small" style="margin-top:10px">
+            <strong>Complexity:</strong> O(26 · n) — constant time per character.
+            <strong>Success:</strong> 100% (guaranteed to recover plaintext).
+          </p>
+          <div class="note danger-note">
+            <strong>Why it works:</strong> the keyspace is 26, so an attacker simply decrypts
+            with every key. There is no secrecy left to brute-force.
+          </div>
+          <div class="note ok-note">
+            <strong>Countermeasure:</strong> use a cipher with a large keyspace
+            (AES-256 = 2²⁵⁶ keys) and never rely on key secrecy alone — enforce key length
+            and rotation policies.
+          </div>
+        </div>
+
+        <!-- 2. FREQUENCY ANALYSIS -->
+        <div class="attack">
+          <h3><span class="num">2</span>Frequency analysis</h3>
+          <p class="small">
+            In English, <code>E</code> is the most common letter (~12.7%), followed by
+            <code>T</code>, <code>A</code>, <code>O</code>, <code>I</code>, <code>N</code>.
+            Because the Caesar cipher preserves letter frequencies, the most frequent
+            ciphertext letter usually maps back to <code>E</code>.
+          </p>
+          <label for="faCipher">Ciphertext to analyse</label>
+          <textarea id="faCipher">WKH TXLFN EURZQ IRA MXPSV RYHU WKH ODCB GRJ</textarea>
+          <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+            <button id="faBtn" class="btn btn-gradient btn-sm">📊 Analyse frequencies</button>
+            <button id="faAutoBtn" class="btn btn-ghost btn-sm">🎯 Guess shift</button>
+          </div>
+          <div id="faOut" style="margin-top:14px"></div>
+          <div id="faGuess" class="out" style="margin-top:10px;display:none"></div>
+          <p class="small" style="margin-top:10px">
+            <strong>Complexity:</strong> O(n) to count + O(1) to map the top letter.
+            <strong>Success:</strong> very high on English text ≥ ~50 chars.
+          </p>
+          <div class="note danger-note">
+            <strong>Why it works:</strong> monoalphabetic substitution never scrambles the
+            statistical fingerprint of the language.
+          </div>
+          <div class="note ok-note">
+            <strong>Countermeasure:</strong> polyalphabetic ciphers (Vigenère), or modern
+            ciphers (AES) that diffuse statistics across the whole block.
+          </div>
+        </div>
+
+        <!-- 3. KNOWN-PLAINTEXT -->
+        <div class="attack">
+          <h3><span class="num">3</span>Known-plaintext attack</h3>
+          <p class="small">
+            If the attacker knows even one plaintext letter and its ciphertext counterpart,
+            the shift is immediately <code>k = (C − P) mod 26</code>. A single known pair
+            breaks the whole message.
+          </p>
+          <div class="row">
+            <div>
+              <label for="kpP">Known plaintext</label>
+              <input type="text" id="kpP" maxlength="1" value="C">
+            </div>
+            <div>
+              <label for="kpC">Ciphertext</label>
+              <input type="text" id="kpC" maxlength="1" value="F">
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button id="kpBtn" class="btn btn-gradient btn-sm">🔑 Derive key</button>
+          </div>
+          <div class="out" id="kpOut" style="margin-top:12px">k = (F − C) mod 26 = 3</div>
+          <p class="small" style="margin-top:10px">
+            <strong>Complexity:</strong> O(1). <strong>Success:</strong> 100% with one pair.
+          </p>
+          <div class="note danger-note">
+            <strong>Why it works:</strong> the cipher is linear and deterministic — one
+            equation solves the single unknown key.
+          </div>
+          <div class="note ok-note">
+            <strong>Countermeasure:</strong> use ciphers where known plaintext does not
+            reveal the key (AES, ChaCha20) and rotate keys per session.
+          </div>
+        </div>
+
+        <!-- 4. CHOSEN-PLAINTEXT -->
+        <div class="attack">
+          <h3><span class="num">4</span>Chosen-plaintext / ciphertext</h3>
+          <p class="small">
+            The attacker can ask the system to encrypt a chosen letter (e.g. <code>A</code>).
+            The output directly reveals the shift: <code>A → D</code> means <code>k = 3</code>.
+            Similarly, feeding a chosen ciphertext and observing the plaintext reveals the key.
+          </p>
+          <label for="cpLetter">Chosen plaintext letter</label>
+          <input type="text" id="cpLetter" maxlength="1" value="A">
+          <div style="margin-top:12px">
+            <button id="cpBtn" class="btn btn-gradient btn-sm">🔍 Encrypt chosen letter</button>
+          </div>
+          <div class="out" id="cpOut" style="margin-top:12px">A → D  ⇒  k = 3</div>
+          <p class="small" style="margin-top:10px">
+            <strong>Complexity:</strong> O(1). <strong>Success:</strong> 100%.
+          </p>
+          <div class="note danger-note">
+            <strong>Why it works:</strong> the cipher is a public, fixed algorithm with a
+            single small key — one oracle query exposes it.
+          </div>
+          <div class="note ok-note">
+            <strong>Countermeasure:</strong> modern ciphers are designed to resist chosen-
+            plaintext attacks (IND-CPA security) via randomization/IVs.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ============ SUMMARY TABLE ============ -->
+      <h3>📋 Attack summary</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Attack</th>
+            <th>Input needed</th>
+            <th>Time</th>
+            <th>Success</th>
+            <th>Defeated by</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Brute force</td>
+            <td>Ciphertext</td>
+            <td>O(26·n)</td>
+            <td><span class="pill danger">100%</span></td>
+            <td>Large keyspace (AES)</td>
+          </tr>
+          <tr>
+            <td>Frequency analysis</td>
+            <td>Ciphertext (≥ ~50 chars)</td>
+            <td>O(n)</td>
+            <td><span class="pill danger">Very high</span></td>
+            <td>Polyalphabetic / diffusion</td>
+          </tr>
+          <tr>
+            <td>Known-plaintext</td>
+            <td>1 plaintext/ciphertext pair</td>
+            <td>O(1)</td>
+            <td><span class="pill danger">100%</span></td>
+            <td>Non-linear ciphers (AES)</td>
+          </tr>
+          <tr>
+            <td>Chosen-plaintext</td>
+            <td>Encryption oracle</td>
+            <td>O(1)</td>
+            <td><span class="pill danger">100%</span></td>
+            <td>IND-CPA secure ciphers</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- ============ COUNTERMEASURES ============ -->
+      <h3>🛡️ Countermeasures — how to protect against these attacks</h3>
+      <ol>
+        <li><strong>Never use the Caesar cipher for real secrets.</strong> It is a teaching
+          cipher only; its 26-key keyspace is trivially broken.</li>
+        <li><strong>Use modern authenticated encryption</strong> — AES-GCM, ChaCha20-Poly1305 —
+          which provide confidentiality and integrity with 128–256-bit keys.</li>
+        <li><strong>Use a polyalphabetic cipher</strong> (e.g. Vigenère with a long key) if
+          you must stay in classical ciphers — it flattens frequency statistics.</li>
+        <li><strong>Never reuse a fixed key</strong> across messages; rotate keys and use
+          random IVs/nonces.</li>
+        <li><strong>Don't rely on algorithm secrecy</strong> (security through obscurity).
+          Assume the attacker knows the algorithm (Kerckhoffs's principle).</li>
+        <li><strong>Enforce minimum key length</strong> and key-management policies in any
+          real system.</li>
+      </ol>
+
+      <!-- ============ REAL-LIFE APPLICATIONS ============ -->
+      <h3>🌍 Real-life applications</h3>
+      <p class="small">
+        The Caesar cipher is <strong>not</strong> used for real security today. Its historical
+        and practical roles are:
+      </p>
+      <ul>
+        <li><strong>Historical military communication</strong> — Julius Caesar reportedly used
+          shift-3 for military dispatches (Suetonius).</li>
+        <li><strong>ROT13</strong> — a Caesar shift of 13 used on forums (e.g. Usenet) to hide
+          spoilers and puzzle solutions — obfuscation, not security.</li>
+        <li><strong>Puzzles and CTF challenges</strong> — a staple of capture-the-flag and
+          introductory cryptography courses.</li>
+        <li><strong>Weak obfuscation in toy software</strong> — some old games/apps used
+          Caesar-like shifts to hide config strings (easily reversed).</li>
+        <li><strong>Teaching tool</strong> — demonstrates monoalphabetic substitution,
+          keyspace, and why frequency analysis breaks simple ciphers.</li>
+      </ul>
+      <div class="note">
+        <strong>Bottom line:</strong> the Caesar cipher is a classic example of a cipher
+        that fails every modern security requirement. Study it to understand <em>why</em>
+        strong cryptography (AES, public-key crypto) is necessary.
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <b>Information Security</b> · Instructor: Ms. Aneeza<br>Fatima Nasir · Mustaqeem Khan · Hassan · Hafsaa
+</footer>
+
+<script>
+/* ================= EXISTING LOGIC (unchanged) ================= */
+const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const keyEl   = document.getElementById('key');
+const plainEl = document.getElementById('plain');
+const cipherEl= document.getElementById('cipher');
+const resultEl= document.getElementById('result');
+
+function shiftChar(ch, k){
+  const up = ch.toUpperCase();
+  const i = A.indexOf(up);
+  if(i === -1) return ch;
+  return A[(i + k + 26) % 26];
+}
+function caesar(text, k){
+  return [...text].map(c => shiftChar(c, k)).join('');
+}
+function updateResult(){
+  const k = parseInt(keyEl.value,10) || 0;
+  resultEl.textContent = caesar(plainEl.value, k);
+  resultEl.classList.remove('flash'); void resultEl.offsetWidth; resultEl.classList.add('flash');
+}
+document.getElementById('encBtn').addEventListener('click', () => {
+  const k = parseInt(keyEl.value,10) || 0;
+  cipherEl.value = caesar(plainEl.value, k);
+  updateResult();
+});
+document.getElementById('decBtn').addEventListener('click', () => {
+  const k = parseInt(keyEl.value,10) || 0;
+  plainEl.value = caesar(cipherEl.value, -k);
+  updateResult();
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  plainEl.value = ''; cipherEl.value = ''; resultEl.textContent = '';
+});
+keyEl.addEventListener('input', updateResult);
+plainEl.addEventListener('input', updateResult);
+
+/* ---------- Wheel ---------- */
+const wheelEl = document.getElementById('wheel');
+const needle = document.getElementById('needle');
+const wheelCenter = document.getElementById('wheelCenter');
+const walkLetter = document.getElementById('walkLetter');
+const walkOut = document.getElementById('walkOut');
+
+function buildWheel(){
+  const r = 86;
+  for(let i=0;i<26;i++){
+    const ang = (i/26)*Math.PI*2 - Math.PI/2;
+    const x = 110 + r*Math.cos(ang);
+    const y = 110 + r*Math.sin(ang);
+    const el = document.createElement('div');
+    el.className = 'letter';
+    el.dataset.idx = i;
+    el.textContent = A[i];
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.transform = 'translate(-50%,-50%)';
+    wheelEl.appendChild(el);
+  }
+}
+buildWheel();
+
+function updateWalk(){
+  const ch = walkLetter.value;
+  const k = parseInt(keyEl.value,10) || 0;
+  const i = A.indexOf(ch);
+  const outIdx = (i + k + 26) % 26;
+  const out = A[outIdx];
+  walkOut.textContent = `${ch} → (${i} + ${k}) mod 26 = ${(i+k)%26} → ${out}`;
+  walkOut.classList.remove('flash'); void walkOut.offsetWidth; walkOut.classList.add('flash');
+
+  const ang = (i/26)*360;
+  needle.style.transform = `translate(-50%,-100%) rotate(${ang}deg)`;
+
+  document.querySelectorAll('.wheel .letter').forEach(el=>el.classList.remove('active'));
+  const inEl = wheelEl.querySelector(`.letter[data-idx="${i}"]`);
+  const outEl = wheelEl.querySelector(`.letter[data-idx="${outIdx}"]`);
+  if(inEl) inEl.classList.add('active');
+  if(outEl) outEl.classList.add('active');
+  wheelCenter.textContent = out;
+}
+walkLetter.addEventListener('change', updateWalk);
+keyEl.addEventListener('input', updateWalk);
+updateWalk();
+
+/* ---------- Guide tabs ---------- */
+const guideSteps = [
+  {
+    title: "A fixed shift for every letter",
+    body: `
+      <p>The Caesar cipher is a monoalphabetic substitution cipher. Each letter has one
+      replacement throughout the message. The sender and receiver agree on a single
+      number called the key.</p>
+      <p>Julius Caesar is associated with a shift of three. With that key, CAT becomes FDW.
+      The receiver moves each letter three places back to read CAT.</p>
+    `
+  },
+  {
+    title: "The math behind the shift",
+    body: `
+      <p>Each letter is mapped to a number (A=0, B=1, …, Z=25). Encryption is:</p>
+      <p><code>C = (P + k) mod 26</code></p>
+      <p>Decryption is the inverse:</p>
+      <p><code>P = (C − k) mod 26</code></p>
+      <p>The modulus 26 wraps letters around the alphabet — Z shifted by 1 becomes A.</p>
+    `
+  },
+  {
+    title: "Why it's weak",
+    body: `
+      <p>There are only 26 possible keys (25 if you exclude the no-op shift of 0).
+      That's a keyspace of 26 — trivially exhaustible by brute force, and easily
+      broken by frequency analysis because letter statistics are preserved.</p>
+    `
+  },
+  {
+    title: "Modern relevance",
+    body: `
+      <p>The Caesar cipher is not secure, but it remains a foundational teaching tool
+      and appears in puzzles, CTFs, and obfuscation (e.g. ROT13). Understanding why
+      it fails explains why modern ciphers (AES, ChaCha20) are designed the way they are.</p>
+    `
+  }
+];
+const guideTabs = document.getElementById('guideTabs');
+const guideContent = document.getElementById('guideContent');
+guideTabs.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  guideTabs.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const step = guideSteps[parseInt(btn.dataset.step,10)];
+  guideContent.innerHTML = `<h3>${step.title}</h3>${step.body}`;
+});
+
+/* ================= ATTACKS LAB LOGIC ================= */
+
+/* 1. Brute force */
+const bfBtn = document.getElementById('bfBtn');
+const bfCipher = document.getElementById('bfCipher');
+const bfOut = document.getElementById('bfOut');
+function runBruteForce(){
+  const text = bfCipher.value || '';
+  bfOut.innerHTML = '';
+  if(!text.trim()){ bfOut.innerHTML = '<div class="muted">Enter ciphertext first.</div>'; return; }
+  for(let k=0;k<26;k++){
+    const dec = caesar(text, -k);
+    const div = document.createElement('div');
+    div.textContent = `k=${String(k).padStart(2,'0')}  →  ${dec}`;
+    if(/\b(THE|AND|CAT|HELLO|THIS|IS|TO|OF|IN)\b/i.test(dec)) div.classList.add('hit');
+    bfOut.appendChild(div);
+  }
+}
+bfBtn.addEventListener('click', runBruteForce);
+runBruteForce();
+
+/* 2. Frequency analysis */
+const faBtn = document.getElementById('faBtn');
+const faAutoBtn = document.getElementById('faAutoBtn');
+const faCipher = document.getElementById('faCipher');
+const faOut = document.getElementById('faOut');
+const faGuess = document.getElementById('faGuess');
+
+function letterFreqs(text){
+  const counts = {};
+  let total = 0;
+  for(const ch of text.toUpperCase()){
+    if(A.includes(ch)){ counts[ch] = (counts[ch]||0)+1; total++; }
+  }
+  return {counts, total};
+}
+function renderFreqs(){
+  const text = faCipher.value || '';
+  const {counts, total} = letterFreqs(text);
+  faOut.innerHTML = '';
+  if(total === 0){
+    faOut.innerHTML = '<div class="muted">No letters to analyse.</div>';
+    faGuess.style.display = 'none';
+    return;
+  }
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  for(const [letter, n] of sorted){
+    const pct = (n/total*100).toFixed(1);
+    const row = document.createElement('div');
+    row.className = 'freq-row';
+    row.innerHTML = `<span class="lbl">${letter}</span>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <span class="cnt">${n} (${pct}%)</span>`;
+    faOut.appendChild(row);
+  }
+}
+function autoGuess(){
+  const text = faCipher.value || '';
+  const {counts, total} = letterFreqs(text);
+  if(total === 0){ faGuess.style.display='none'; return; }
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+  const eIdx = A.indexOf('E');
+  const topIdx = A.indexOf(top);
+  const k = (topIdx - eIdx + 26) % 26;
+  const dec = caesar(text, -k);
+  faGuess.style.display = 'block';
+  faGuess.textContent = `Top letter "${top}" assumed = E ⇒ shift k = ${k} ⇒ ${dec}`;
+}
+faBtn.addEventListener('click', renderFreqs);
+faAutoBtn.addEventListener('click', autoGuess);
+renderFreqs();
+
+/* 3. Known-plaintext */
+const kpBtn = document.getElementById('kpBtn');
+const kpP = document.getElementById('kpP');
+const kpC = document.getElementById('kpC');
+const kpOut = document.getElementById('kpOut');
+function deriveKey(){
+  const p = (kpP.value||'').toUpperCase().trim();
+  const c = (kpC.value||'').toUpperCase().trim();
+  if(!p || !c || !A.includes(p) || !A.includes(c)){
+    kpOut.textContent = 'Enter single letters A–Z for both fields.';
+    return;
+  }
+  const k = (A.indexOf(c) - A.indexOf(p) + 26) % 26;
+  kpOut.textContent = `k = (${c} − ${p}) mod 26 = (${A.indexOf(c)} − ${A.indexOf(p)}) mod 26 = ${k}`;
+}
+kpBtn.addEventListener('click', deriveKey);
+deriveKey();
+
+/* 4. Chosen-plaintext */
+const cpBtn = document.getElementById('cpBtn');
+const cpLetter = document.getElementById('cpLetter');
+const cpOut = document.getElementById('cpOut');
+function chosenPlaintext(){
+  const p = (cpLetter.value||'').toUpperCase().trim();
+  if(!p || !A.includes(p)){
+    cpOut.textContent = 'Enter a single letter A–Z.';
+    return;
+  }
+  const k = parseInt(keyEl.value,10) || 0;
+  const c = caesar(p, k);
+  cpOut.textContent = `${p} → ${c}  ⇒  k = ${k}`;
+}
+cpBtn.addEventListener('click', chosenPlaintext);
+cpLetter.addEventListener('input', chosenPlaintext);
+chosenPlaintext();
+
+/* ================= NEW: UI POLISH (visual only) ================= */
+
+/* Scroll progress bar */
+const scrollProgress = document.getElementById('scrollProgress');
+function onScroll(){
+  const h = document.documentElement;
+  const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+  scrollProgress.style.width = scrolled + '%';
+  document.getElementById('navbar').classList.toggle('scrolled', h.scrollTop > 10);
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+/* Reveal on scroll */
+const revealEls = document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window){
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, {threshold: .1, rootMargin: '0px 0px -40px 0px'});
+  revealEls.forEach(el => io.observe(el));
+} else {
+  revealEls.forEach(el => el.classList.add('in'));
+}
+
+/* Active nav link via IntersectionObserver */
+const navLinks = document.querySelectorAll('#navLinks a');
+const sectionsForNav = ['lab','walkthrough','security','guide','attacks-lab','team']
+  .map(id => document.getElementById(id)).filter(Boolean);
+if('IntersectionObserver' in window){
+  const navIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){
+        navLinks.forEach(a => a.classList.remove('active'));
+        const link = document.querySelector(`#navLinks a[href="#${e.target.id}"]`);
+        if(link) link.classList.add('active');
+      }
+    });
+  }, {rootMargin: '-40% 0px -55% 0px'});
+  sectionsForNav.forEach(s => navIO.observe(s));
+}
+
+/* Ripple effect for buttons (visual only) */
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('pointerdown', (e) => {
+    const rect = btn.getBoundingClientRect();
+    btn.style.setProperty('--x', ((e.clientX - rect.left) / rect.width * 100) + '%');
+    btn.style.setProperty('--y', ((e.clientY - rect.top) / rect.height * 100) + '%');
+  });
+});
+
+/* Theme switcher */
+const themeBtn=document.getElementById('themeBtn');
+function paintThemeBtn(){
+  const night=document.documentElement.dataset.theme==='night';
+  themeBtn.textContent=night?'☀ Marble theme':'☾ Night theme';
+}
+themeBtn.addEventListener('click',()=>{
+  const next=document.documentElement.dataset.theme==='night'?'marble':'night';
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem('ccTheme',next)}catch(e){}
+  paintThemeBtn();
+});
+paintThemeBtn();
+</script>
+</body>
+</html>
